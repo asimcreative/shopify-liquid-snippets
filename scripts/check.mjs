@@ -9,7 +9,10 @@
 //      including tags written inside {% liquid %};
 //   3. the deprecated {% include %} tag is not used;
 //   4. sections contain exactly one {% schema %} block whose body parses as
-//      JSON and passes basic Shopify schema rules; snippets contain none.
+//      JSON and passes basic Shopify schema rules; snippets contain none;
+//   5. phone numbers, which come from merchant settings or render arguments,
+//      are never output raw: every {{ ... }} that prints a phone variable
+//      uses `escape` or `url_encode`.
 
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
@@ -180,6 +183,18 @@ function checkSettings(settings, where, errors) {
   return count;
 }
 
+/** Phone values must pass through `escape` (HTML) or `url_encode` (URLs). */
+function checkPhoneOutput(source, errors) {
+  const body = source.replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, (m) => m.replace(/[^\n]/g, ' '));
+  for (const match of body.matchAll(/\{\{-?([\s\S]*?)-?\}\}/g)) {
+    const [variable, ...filters] = match[1].split('|').map((part) => part.trim());
+    if (!/phone/i.test(variable)) continue;
+    if (!filters.some((filter) => /^(escape|url_encode)\b/.test(filter))) {
+      errors.push(`line ${lineOf(source, match.index)}: {{ ${variable} }} prints a phone number without | escape or | url_encode`);
+    }
+  }
+}
+
 function checkSchema(source, isSection, errors) {
   const blocks = [...source.matchAll(/\{%-?\s*schema\s*-?%\}([\s\S]*?)\{%-?\s*endschema\s*-?%\}/g)];
   if (!isSection) {
@@ -236,6 +251,7 @@ for (const file of files) {
 
   checkHeader(source, errors);
   checkTags(source, errors);
+  checkPhoneOutput(source, errors);
   const schema = checkSchema(source, isSection, errors);
 
   if (errors.length) {
