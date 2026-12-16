@@ -1,0 +1,97 @@
+{% comment %}
+  Snippet: Estimated delivery date range
+
+  Prints "Estimated delivery: Thu, 18 Dec - Mon, 22 Dec" computed in Liquid
+  from today's date plus a minimum and maximum number of days. Sundays can be
+  skipped so the range counts working days only.
+
+  Accepts:
+  - min_days      {Number}  Optional. Default: 2
+  - max_days      {Number}  Optional. Default: 5 (capped at 25)
+  - skip_sundays  {Boolean} Optional. Count only Monday to Saturday. Default: true
+  - label         {String}  Optional. Default: "Estimated delivery"
+  - date_format   {String}  Optional strftime format. Default: "%a, %d %b"
+
+  How it works:
+  'now' | date: '%s' gives the current Unix timestamp. The snippet adds
+  86400 seconds per day in a loop, checks the weekday with date: '%u'
+  (7 = Sunday) and formats the result with the date filter. Dates use the
+  store's time zone (Settings > General).
+
+  Notes:
+  - Shopify caches rendered storefront pages, so "now" is the time the page
+    was rendered, not the exact second it is viewed. For a day-level estimate
+    this is fine; do not use it for same-day cut-off timers.
+  - Public holidays are not known to Liquid; widen max_days around Eid etc.
+  - Month and weekday names come from the date filter in English. Change
+    date_format (e.g. "%d/%m") if you prefer numbers.
+
+  Where to render:
+  Dawn: sections/main-product.liquid (near the buy buttons) or a "Custom
+  Liquid" block on the product template.
+
+  Usage:
+    {% render 'sls-delivery-estimate' %}
+    {% render 'sls-delivery-estimate', min_days: 3, max_days: 6, skip_sundays: false, label: 'Delivered between' %}
+{% endcomment %}
+
+{%- liquid
+  assign sls_de_min = min_days | default: 2 | plus: 0 | at_least: 0 | at_most: 25
+  assign sls_de_max = max_days | default: 5 | plus: 0 | at_least: 0 | at_most: 25
+  if sls_de_max < sls_de_min
+    assign sls_de_max = sls_de_min
+  endif
+  assign sls_de_skip_sunday = skip_sundays | default: true, allow_false: true
+  assign sls_de_label = label | default: 'Estimated delivery'
+  assign sls_de_format = date_format | default: '%a, %d %b'
+
+  assign sls_de_now = 'now' | date: '%s' | plus: 0
+  assign sls_de_from = sls_de_now
+  assign sls_de_to = sls_de_now
+  assign sls_de_count = 0
+
+  if sls_de_max > 0
+    for i in (1..40)
+      assign sls_de_ts = i | times: 86400 | plus: sls_de_now
+      assign sls_de_weekday = sls_de_ts | date: '%u'
+      if sls_de_skip_sunday and sls_de_weekday == '7'
+        continue
+      endif
+      assign sls_de_count = sls_de_count | plus: 1
+      if sls_de_count == sls_de_min
+        assign sls_de_from = sls_de_ts
+      endif
+      if sls_de_count == sls_de_max
+        assign sls_de_to = sls_de_ts
+        break
+      endif
+    endfor
+  endif
+-%}
+
+<p class="sls-delivery">
+  <svg class="sls-delivery__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 9.5h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.75"/><circle cx="17" cy="17.5" r="1.75"/>
+  </svg>
+  <span>
+    {{- sls_de_label | escape }}:
+    <strong>
+      <time datetime="{{ sls_de_from | date: '%Y-%m-%d' }}">{{ sls_de_from | date: sls_de_format }}</time>
+      {%- if sls_de_to != sls_de_from %}
+        &ndash; <time datetime="{{ sls_de_to | date: '%Y-%m-%d' }}">{{ sls_de_to | date: sls_de_format }}</time>
+      {%- endif -%}
+    </strong>
+  </span>
+</p>
+
+<style>
+  .sls-delivery {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  .sls-delivery__icon { width: 22px; height: 22px; flex: none; }
+</style>
