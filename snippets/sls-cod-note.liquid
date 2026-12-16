@@ -1,0 +1,79 @@
+{% comment %}
+  Snippet: Cash on delivery availability note
+
+  A small, clear line on the product page telling customers they can pay
+  cash on delivery, with an optional supporting line (COD fee, cities, etc.).
+
+  Accepts:
+  - product       {Object}  The product. Required.
+  - text          {String}  Optional. Default: "Cash on delivery available"
+  - subtext       {String}  Optional, e.g. "Rs 100 COD fee applies" or
+                            "Pay in cash when your parcel arrives".
+  - excluded_tag  {String}  Optional. Products with this tag show nothing
+                            (useful for pre-orders or high-value items).
+                            Default: "no-cod"
+  - max_price     {Number}  Optional. Hide the note when the selected
+                            variant's price is above this amount, in the store
+                            currency's major unit (many couriers cap COD
+                            parcels). Default: no limit.
+
+  Notes:
+  - This is display only. Make sure "Cash on Delivery (COD)" is enabled under
+    Settings > Payments; the note does not change checkout.
+  - The max_price check uses the variant selected on page load.
+
+  Where to render:
+  Dawn: sections/main-product.liquid, e.g. inside the 'buy_buttons' block
+  case, right after the product form, or add a "Custom Liquid" block and
+  paste the render tag there.
+
+  Usage:
+    {% render 'sls-cod-note', product: product %}
+    {% render 'sls-cod-note', product: product, subtext: 'Rs 100 COD fee applies', max_price: 50000 %}
+{% endcomment %}
+
+{%- liquid
+  assign sls_cod_text = text | default: 'Cash on delivery available'
+  assign sls_cod_tag = excluded_tag | default: 'no-cod'
+  assign sls_cod_variant = product.selected_or_first_available_variant
+
+  assign sls_cod_show = true
+  if product == blank or product.tags contains sls_cod_tag
+    assign sls_cod_show = false
+  endif
+  if max_price != blank and sls_cod_variant
+    assign sls_cod_limit = max_price | times: 100 | round
+    if sls_cod_variant.price > sls_cod_limit
+      assign sls_cod_show = false
+    endif
+  endif
+-%}
+
+{%- if sls_cod_show -%}
+  <div class="sls-cod">
+    <svg class="sls-cod__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.75"/><path d="M6 9.5v5M18 9.5v5"/>
+    </svg>
+    <div class="sls-cod__copy">
+      <p class="sls-cod__text">{{ sls_cod_text | escape }}</p>
+      {%- if subtext != blank -%}
+        <p class="sls-cod__subtext">{{ subtext | escape }}</p>
+      {%- endif -%}
+    </div>
+  </div>
+
+  <style>
+    .sls-cod {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      margin: 1rem 0;
+      padding: 0.75rem 1rem;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      border-radius: 8px;
+    }
+    .sls-cod__icon { width: 24px; height: 24px; flex: none; }
+    .sls-cod__text { margin: 0; font-weight: 600; line-height: 1.4; }
+    .sls-cod__subtext { margin: 0.15rem 0 0; font-size: 0.875rem; line-height: 1.4; opacity: 0.8; }
+  </style>
+{%- endif -%}
