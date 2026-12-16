@@ -68,12 +68,12 @@ Link: {{ sls_wo_base }}{{ sls_wo_variant.url }}
   <div
     class="sls-wo"
     data-sls-wa-order
-    data-phone="{{ sls_wo_phone }}"
+    data-phone="{{ sls_wo_phone | escape }}"
     {% if form_id != blank %}data-form-id="{{ form_id | escape }}"{% endif %}
   >
     <a
       class="sls-wo__button"
-      href="https://wa.me/{{ sls_wo_phone }}?text={{ sls_wo_message | url_encode | replace: '+', '%20' }}"
+      href="https://wa.me/{{ sls_wo_phone | url_encode }}?text={{ sls_wo_message | url_encode | replace: '+', '%20' }}"
       target="_blank"
       rel="noopener"
       data-sls-wa-order-link
@@ -174,7 +174,7 @@ Link: {{ sls_wo_base }}{{ sls_wo_variant.url }}
         if (!data.singleVariant) lines.push('Option: ' + variant.title);
         lines.push('Quantity: ' + qty, 'Price: ' + variant.price, 'Link: ' + variant.url);
 
-        link.href = 'https://wa.me/' + box.getAttribute('data-phone') + '?text=' + encodeURIComponent(lines.join('\n'));
+        link.href = 'https://wa.me/' + encodeURIComponent(box.getAttribute('data-phone')) + '?text=' + encodeURIComponent(lines.join('\n'));
       });
     })();
   </script>

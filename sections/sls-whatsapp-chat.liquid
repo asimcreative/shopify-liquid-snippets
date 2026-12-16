@@ -41,7 +41,7 @@
 
 {%- if sls_wa_phone != blank and sls_wa_hidden == false -%}
   {%- capture sls_wa_href -%}
-    https://wa.me/{{ sls_wa_phone }}{% if sls_wa_message != blank %}?text={{ sls_wa_message | url_encode | replace: '+', '%20' }}{% endif %}
+    https://wa.me/{{ sls_wa_phone | url_encode }}{% if sls_wa_message != blank %}?text={{ sls_wa_message | url_encode | replace: '+', '%20' }}{% endif %}
   {%- endcapture -%}
   <div
     class="sls-wa-chat sls-wa-chat--{{ section.settings.position }}"
