@@ -1,0 +1,181 @@
+{% comment %}
+  Snippet: "Order on WhatsApp" button
+
+  A button on the product page that opens WhatsApp with a ready-made order
+  message: product title, selected variant, quantity, price and product link.
+  Popular with COD stores where many customers prefer to order by chat.
+
+  Accepts:
+  - product       {Object}  The product. Required.
+  - phone         {String}  WhatsApp number in international format, digits
+                            only, e.g. '923001234567'. Required.
+  - button_label  {String}  Optional. Default: "Order on WhatsApp"
+  - intro         {String}  Optional first line of the message.
+                            Default: "Hi! I'd like to order:"
+  - form_id       {String}  Optional. ID of the product form to read the
+                            selected variant and quantity from.
+                            Dawn: 'product-form-' | append: section.id
+                            If omitted, the first /cart/add form in the same
+                            section is used.
+
+  Message example:
+    Hi! I'd like to order:
+    Product: Lawn Suit 3-Piece
+    Option: Medium / Blue
+    Quantity: 2
+    Price: Rs.4,500.00
+    Link: https://example.com/products/lawn-suit?variant=123
+
+  How it works:
+  - Without JS, the link is prefilled server-side with the variant selected
+    on page load and quantity 1.
+  - With JS, the message is rebuilt on click from the variant and quantity
+    currently selected in the product form, so it always matches what the
+    customer picked.
+  - Prices are printed with | money | strip_html (money formats can contain
+    HTML). The price is per unit.
+
+  Where to render:
+  Dawn: sections/main-product.liquid, inside the 'buy_buttons' block case,
+  after {%- render 'buy-buttons', ... -%}.
+
+  Usage:
+    {% render 'sls-whatsapp-order', product: product, phone: '923001234567' %}
+    {%- assign sls_form_id = 'product-form-' | append: section.id -%}
+    {% render 'sls-whatsapp-order', product: product, phone: '923001234567', form_id: sls_form_id %}
+{% endcomment %}
+
+{%- liquid
+  assign sls_wo_phone = phone | remove: '+' | remove: ' ' | remove: '-' | remove: '(' | remove: ')' | strip
+  assign sls_wo_label = button_label | default: 'Order on WhatsApp'
+  assign sls_wo_intro = intro | default: "Hi! I'd like to order:"
+  assign sls_wo_variant = product.selected_or_first_available_variant
+  assign sls_wo_base = shop.url
+-%}
+
+{%- capture sls_wo_message -%}
+{{ sls_wo_intro }}
+Product: {{ product.title }}
+{%- unless product.has_only_default_variant %}
+Option: {{ sls_wo_variant.title }}
+{%- endunless %}
+Quantity: 1
+Price: {{ sls_wo_variant.price | money | strip_html }}
+Link: {{ sls_wo_base }}{{ sls_wo_variant.url }}
+{%- endcapture -%}
+
+{%- if product != blank and sls_wo_phone != blank -%}
+  <div
+    class="sls-wo"
+    data-sls-wa-order
+    data-phone="{{ sls_wo_phone }}"
+    {% if form_id != blank %}data-form-id="{{ form_id | escape }}"{% endif %}
+  >
+    <a
+      class="sls-wo__button"
+      href="https://wa.me/{{ sls_wo_phone }}?text={{ sls_wo_message | url_encode | replace: '+', '%20' }}"
+      target="_blank"
+      rel="noopener"
+      data-sls-wa-order-link
+    >
+      <svg class="sls-wo__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 3C7.03 3 3 6.58 3 11c0 2.08.9 3.97 2.38 5.4L4.5 21l4.36-1.98c.98.3 2.03.48 3.14.48 4.97 0 9-3.58 9-8s-4.03-8-9-8zm-4 9.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
+      </svg>
+      <span>{{ sls_wo_label | escape }}</span>
+      <span class="sls-wo__sr-only">(opens in a new tab)</span>
+    </a>
+    <script type="application/json" data-sls-wa-order-json>
+      {
+        "intro": {{ sls_wo_intro | json }},
+        "title": {{ product.title | json }},
+        "singleVariant": {{ product.has_only_default_variant | json }},
+        "variants": {
+          {%- for variant in product.variants -%}
+            "{{ variant.id }}": {
+              "title": {{ variant.title | json }},
+              "price": {{ variant.price | money | strip_html | json }},
+              "url": {{ sls_wo_base | append: variant.url | json }}
+            }
+            {%- unless forloop.last %},{% endunless -%}
+          {%- endfor -%}
+        }
+      }
+    </script>
+  </div>
+
+  <style>
+    .sls-wo { margin: 0.75rem 0; }
+    .sls-wo__button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      min-height: 48px;
+      padding: 0.75rem 1.25rem;
+      border-radius: 6px;
+      background: #075e54;
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .sls-wo__button:hover { background: #054d45; }
+    .sls-wo__button:focus-visible { outline: 3px solid #075e54; outline-offset: 3px; }
+    .sls-wo__icon { width: 22px; height: 22px; flex: none; fill: currentColor; }
+    .sls-wo__sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .sls-wo__button { transition: background-color 0.2s ease; }
+    }
+  </style>
+
+  <script>
+    (function () {
+      if (window.slsWhatsAppOrderReady) return;
+      window.slsWhatsAppOrderReady = true;
+
+      function findForm(box) {
+        var id = box.getAttribute('data-form-id');
+        var form = id ? document.getElementById(id) : null;
+        if (!form) {
+          var scope = box.closest('.shopify-section') || document;
+          form = scope.querySelector('form[action*="/cart/add"]');
+        }
+        return form;
+      }
+
+      document.addEventListener('click', function (event) {
+        var link = event.target.closest('[data-sls-wa-order-link]');
+        if (!link) return;
+        var box = link.closest('[data-sls-wa-order]');
+        var data;
+        try {
+          data = JSON.parse(box.querySelector('[data-sls-wa-order-json]').textContent);
+        } catch (e) {
+          return; // keep the server-rendered link
+        }
+        var form = findForm(box);
+        var idInput = form && form.elements.namedItem('id');
+        var qtyInput = form && form.elements.namedItem('quantity');
+        var variant = idInput && data.variants[String(idInput.value)];
+        if (!variant) return;
+        var qty = qtyInput ? parseInt(qtyInput.value, 10) : 1;
+        if (!qty || qty < 1) qty = 1;
+
+        var lines = [data.intro, 'Product: ' + data.title];
+        if (!data.singleVariant) lines.push('Option: ' + variant.title);
+        lines.push('Quantity: ' + qty, 'Price: ' + variant.price, 'Link: ' + variant.url);
+
+        link.href = 'https://wa.me/' + box.getAttribute('data-phone') + '?text=' + encodeURIComponent(lines.join('\n'));
+      });
+    })();
+  </script>
+{%- endif -%}
