@@ -1,0 +1,198 @@
+{% comment %}
+  Section: Floating WhatsApp chat button
+
+  A fixed-position button that opens a WhatsApp chat with your store number
+  through https://wa.me/<number>?text=<message>. No external scripts.
+
+  Settings:
+  - phone         WhatsApp number in international format, digits only
+                  (e.g. 923001234567 for +92 300 1234567). "+", spaces,
+                  dashes and brackets are stripped automatically.
+  - message       Optional prefilled message. The customer can edit it
+                  before sending.
+  - label         Accessible name of the button (also the visible text when
+                  "show_label" is on).
+  - show_label    Show the label next to the icon on screens >= 750px.
+  - position      Bottom right or bottom left.
+  - offset        Distance from the screen edge, in px.
+  - color_bg      Button background. Default #075E54 keeps white text/icon
+                  above WCAG AA contrast.
+  - color_fg      Icon and text color.
+  - hide_on_cart  Hide on the cart page so it never covers the checkout button.
+
+  Where to render:
+  Option A, every page: add the line below to layout/theme.liquid just
+  before </body>, then configure it in the theme editor.
+  Option B: add it from the theme editor (Add section > WhatsApp chat button)
+  to any template or the footer section group.
+
+  Usage:
+    {% section 'sls-whatsapp-chat' %}
+{% endcomment %}
+
+{%- liquid
+  assign sls_wa_phone = section.settings.phone | remove: '+' | remove: ' ' | remove: '-' | remove: '(' | remove: ')' | strip
+  assign sls_wa_message = section.settings.message | strip
+  assign sls_wa_hidden = false
+  if section.settings.hide_on_cart and template.name == 'cart'
+    assign sls_wa_hidden = true
+  endif
+-%}
+
+{%- if sls_wa_phone != blank and sls_wa_hidden == false -%}
+  {%- capture sls_wa_href -%}
+    https://wa.me/{{ sls_wa_phone }}{% if sls_wa_message != blank %}?text={{ sls_wa_message | url_encode | replace: '+', '%20' }}{% endif %}
+  {%- endcapture -%}
+  <div
+    class="sls-wa-chat sls-wa-chat--{{ section.settings.position }}"
+    style="--sls-wa-offset: {{ section.settings.offset }}px; --sls-wa-bg: {{ section.settings.color_bg }}; --sls-wa-fg: {{ section.settings.color_fg }};"
+  >
+    <a
+      class="sls-wa-chat__button"
+      href="{{ sls_wa_href | strip }}"
+      target="_blank"
+      rel="noopener"
+      aria-label="{{ section.settings.label | escape }} (opens in a new tab)"
+    >
+      <svg class="sls-wa-chat__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 3C7.03 3 3 6.58 3 11c0 2.08.9 3.97 2.38 5.4L4.5 21l4.36-1.98c.98.3 2.03.48 3.14.48 4.97 0 9-3.58 9-8s-4.03-8-9-8zm-4 9.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
+      </svg>
+      {%- if section.settings.show_label -%}
+        <span class="sls-wa-chat__label">{{ section.settings.label | escape }}</span>
+      {%- endif -%}
+    </a>
+  </div>
+{%- elsif request.design_mode and sls_wa_phone == blank -%}
+  <p class="sls-wa-chat__notice">WhatsApp chat button: add a phone number in the section settings to show the button.</p>
+{%- endif -%}
+
+{% stylesheet %}
+  .sls-wa-chat {
+    position: fixed;
+    bottom: calc(var(--sls-wa-offset, 20px) + env(safe-area-inset-bottom, 0px));
+    z-index: 50;
+  }
+  .sls-wa-chat--right { right: var(--sls-wa-offset, 20px); }
+  .sls-wa-chat--left { left: var(--sls-wa-offset, 20px); }
+
+  .sls-wa-chat__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 56px;
+    min-height: 56px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--sls-wa-bg, #075e54);
+    color: var(--sls-wa-fg, #fff);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  }
+  .sls-wa-chat__icon {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    fill: currentColor;
+  }
+  .sls-wa-chat__button:focus-visible {
+    outline: 3px solid var(--sls-wa-fg, #fff);
+    outline-offset: -6px;
+    box-shadow: 0 0 0 3px var(--sls-wa-bg, #075e54), 0 4px 14px rgba(0, 0, 0, 0.2);
+  }
+  .sls-wa-chat__label { display: none; }
+  @media (min-width: 750px) {
+    .sls-wa-chat__label { display: inline; padding-right: 4px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sls-wa-chat__button { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .sls-wa-chat__button:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+  }
+  .sls-wa-chat__notice {
+    margin: 0;
+    padding: 1rem;
+    text-align: center;
+    font-size: 0.875rem;
+  }
+  @media print {
+    .sls-wa-chat { display: none; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "WhatsApp chat button",
+  "tag": "div",
+  "settings": [
+    {
+      "type": "text",
+      "id": "phone",
+      "label": "WhatsApp number",
+      "info": "International format, digits only. Example: 923001234567 for +92 300 1234567."
+    },
+    {
+      "type": "textarea",
+      "id": "message",
+      "label": "Prefilled message",
+      "default": "Hi! I have a question about your products."
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Button label",
+      "default": "Chat with us on WhatsApp"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_label",
+      "label": "Show label text on desktop",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "position",
+      "label": "Position",
+      "options": [
+        { "value": "right", "label": "Bottom right" },
+        { "value": "left", "label": "Bottom left" }
+      ],
+      "default": "right"
+    },
+    {
+      "type": "range",
+      "id": "offset",
+      "label": "Distance from screen edge",
+      "min": 8,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "color",
+      "id": "color_bg",
+      "label": "Button color",
+      "default": "#075E54"
+    },
+    {
+      "type": "color",
+      "id": "color_fg",
+      "label": "Icon and text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_on_cart",
+      "label": "Hide on cart page",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "WhatsApp chat button"
+    }
+  ]
+}
+{% endschema %}
