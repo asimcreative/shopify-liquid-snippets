@@ -1,0 +1,235 @@
+{% comment %}
+  Section: Trust badges row
+
+  A responsive row of short reassurance points ("Cash on delivery",
+  "Nationwide delivery", "7-day easy returns", ...). Each badge is a block
+  with a built-in inline SVG icon, a title and an optional line of text.
+
+  Settings:
+  - heading        Optional heading above the row (visually hidden when
+                   "hide_heading" is on, so screen readers still get context).
+  - hide_heading   Keep the heading for assistive tech only.
+  - icon_color     Color of the icons.
+  - padding_top / padding_bottom
+
+  Blocks (type "badge", up to 6):
+  - icon    cod | delivery | returns | secure | support | original
+  - title   Short label, e.g. "Cash on delivery".
+  - text    Optional supporting text, e.g. "Pay when your parcel arrives".
+
+  Where to render:
+  Add it from the theme editor to the product template (below the main
+  product section), the home page or the footer group.
+
+  Usage:
+    {% section 'sls-trust-badges' %}
+{% endcomment %}
+
+<div
+  class="sls-trust"
+  style="--sls-trust-icon: {{ section.settings.icon_color }}; padding-top: {{ section.settings.padding_top }}px; padding-bottom: {{ section.settings.padding_bottom }}px;"
+>
+  {%- if section.settings.heading != blank -%}
+    <h2 class="sls-trust__heading{% if section.settings.hide_heading %} sls-trust__visually-hidden{% endif %}">
+      {{- section.settings.heading | escape -}}
+    </h2>
+  {%- endif -%}
+
+  {%- if section.blocks.size > 0 -%}
+    <ul class="sls-trust__list" role="list">
+      {%- for block in section.blocks -%}
+        <li class="sls-trust__item" {{ block.shopify_attributes }}>
+          <svg class="sls-trust__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            {%- case block.settings.icon -%}
+              {%- when 'cod' -%}
+                <rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.75"/><path d="M6 9.5v5M18 9.5v5"/>
+              {%- when 'delivery' -%}
+                <path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 9.5h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.75"/><circle cx="17" cy="17.5" r="1.75"/>
+              {%- when 'returns' -%}
+                <path d="M4 9h11a5 5 0 0 1 0 10H8"/><path d="M8 5 4 9l4 4"/>
+              {%- when 'secure' -%}
+                <rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/>
+              {%- when 'support' -%}
+                <path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a3 3 0 0 1-3 2.5h-2.5"/>
+              {%- else -%}
+                <path d="M12 2.75 14.6 5l3.4-.2.7 3.3 2.8 2-1.5 3 1.5 3-2.8 2-.7 3.3-3.4-.2L12 21.25 9.4 19l-3.4.2-.7-3.3-2.8-2 1.5-3-1.5-3 2.8-2 .7-3.3 3.4.2z"/><path d="m8.75 12 2.25 2.25 4.25-4.5"/>
+            {%- endcase -%}
+          </svg>
+          <div class="sls-trust__copy">
+            {%- if block.settings.title != blank -%}
+              <p class="sls-trust__title">{{ block.settings.title | escape }}</p>
+            {%- endif -%}
+            {%- if block.settings.text != blank -%}
+              <p class="sls-trust__text">{{ block.settings.text | escape }}</p>
+            {%- endif -%}
+          </div>
+        </li>
+      {%- endfor -%}
+    </ul>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .sls-trust {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+  .sls-trust__heading {
+    margin: 0 0 1.25rem;
+    text-align: center;
+  }
+  .sls-trust__visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .sls-trust__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 750px) {
+    .sls-trust__list { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  }
+  .sls-trust__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    text-align: center;
+  }
+  .sls-trust__icon {
+    width: 36px;
+    height: 36px;
+    color: var(--sls-trust-icon, currentColor);
+  }
+  .sls-trust__title {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .sls-trust__text {
+    margin: 0.15rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    opacity: 0.8;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Trust badges",
+  "tag": "section",
+  "class": "sls-trust-section",
+  "max_blocks": 6,
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Why shop with us"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_heading",
+      "label": "Hide heading visually",
+      "info": "The heading stays available to screen readers.",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "icon_color",
+      "label": "Icon color",
+      "default": "#121212"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top padding",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom padding",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 36
+    }
+  ],
+  "blocks": [
+    {
+      "type": "badge",
+      "name": "Badge",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Icon",
+          "options": [
+            { "value": "cod", "label": "Cash on delivery" },
+            { "value": "delivery", "label": "Delivery truck" },
+            { "value": "returns", "label": "Returns" },
+            { "value": "secure", "label": "Secure checkout" },
+            { "value": "support", "label": "Customer support" },
+            { "value": "original", "label": "Original / verified" }
+          ],
+          "default": "cod"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Cash on delivery"
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text",
+          "default": "Pay when your parcel arrives"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Trust badges",
+      "blocks": [
+        {
+          "type": "badge",
+          "settings": { "icon": "cod", "title": "Cash on delivery", "text": "Pay when your parcel arrives" }
+        },
+        {
+          "type": "badge",
+          "settings": { "icon": "delivery", "title": "Nationwide delivery", "text": "Delivered in 2 to 5 working days" }
+        },
+        {
+          "type": "badge",
+          "settings": { "icon": "returns", "title": "7-day easy returns", "text": "Hassle-free exchanges" }
+        },
+        {
+          "type": "badge",
+          "settings": { "icon": "original", "title": "100% original", "text": "Quality checked before dispatch" }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
