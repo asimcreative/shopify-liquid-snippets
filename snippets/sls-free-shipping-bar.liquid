@@ -1,0 +1,109 @@
+{% comment %}
+  Snippet: Free shipping progress bar
+
+  Shows how far the cart is from free delivery, with an accessible progress
+  bar. Amounts are formatted with the | money filter, so they follow the
+  store's currency format (e.g. "Rs.1,250.00").
+
+  Accepts:
+  - threshold          {Number}  Free-shipping threshold in the store currency's
+                                 major unit, e.g. 3000 for Rs 3,000. Required.
+  - message_remaining  {String}  Optional. "[amount]" is replaced with the
+                                 remaining amount.
+                                 Default: "Add [amount] more for free delivery"
+  - message_success    {String}  Optional. Default: "You've unlocked free delivery!"
+  - hide_when_empty    {Boolean} Optional. Hide when the cart is empty. Default: true
+
+  Notes:
+  - Uses cart.total_price (in minor units, after cart discounts) and compares
+    it with threshold x 100.
+  - Keep the threshold in sync with the free-shipping rate configured in
+    Settings > Shipping and delivery; this snippet only displays progress.
+  - With multiple currencies (Shopify Markets), cart.total_price is in the
+    customer's currency while the threshold is a fixed number. Use it on
+    single-currency stores, or pass a per-market threshold yourself.
+  - It renders on page load. Inside a section that the theme re-renders after
+    cart changes (Dawn's cart drawer and cart page do this), it stays current.
+
+  Where to render:
+  Dawn: snippets/cart-drawer.liquid (inside the drawer, above the items) and
+  sections/main-cart-items.liquid (above the cart table).
+
+  Usage:
+    {% render 'sls-free-shipping-bar', threshold: 3000 %}
+    {% render 'sls-free-shipping-bar', threshold: 3000, message_remaining: 'Only [amount] to go for free delivery' %}
+{% endcomment %}
+
+{%- liquid
+  assign sls_fsb_threshold = threshold | default: 0 | times: 100 | round
+  assign sls_fsb_total = cart.total_price
+  assign sls_fsb_hide_empty = hide_when_empty | default: true, allow_false: true
+  assign sls_fsb_msg_remaining = message_remaining | default: 'Add [amount] more for free delivery'
+  assign sls_fsb_msg_success = message_success | default: "You've unlocked free delivery!"
+
+  assign sls_fsb_show = true
+  if sls_fsb_threshold <= 0
+    assign sls_fsb_show = false
+  endif
+  if sls_fsb_hide_empty and cart.item_count == 0
+    assign sls_fsb_show = false
+  endif
+
+  if sls_fsb_show
+    assign sls_fsb_remaining = sls_fsb_threshold | minus: sls_fsb_total
+    assign sls_fsb_percent = sls_fsb_total | times: 100 | divided_by: sls_fsb_threshold | at_most: 100 | at_least: 0
+  endif
+-%}
+
+{%- if sls_fsb_show -%}
+  <div class="sls-fsb{% if sls_fsb_remaining <= 0 %} sls-fsb--done{% endif %}">
+    <p class="sls-fsb__message">
+      {%- if sls_fsb_remaining > 0 -%}
+        {%- capture sls_fsb_amount -%}<strong>{{ sls_fsb_remaining | money }}</strong>{%- endcapture -%}
+        {{ sls_fsb_msg_remaining | escape | replace: '[amount]', sls_fsb_amount }}
+      {%- else -%}
+        {{ sls_fsb_msg_success | escape }}
+      {%- endif -%}
+    </p>
+    <div
+      class="sls-fsb__track"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="{{ sls_fsb_percent }}"
+      aria-valuetext="{{ sls_fsb_percent }}%"
+      aria-label="Progress towards free delivery"
+    >
+      <span class="sls-fsb__fill" style="width: {{ sls_fsb_percent }}%;"></span>
+    </div>
+  </div>
+
+  <style>
+    .sls-fsb { margin: 0 0 1rem; }
+    .sls-fsb__message {
+      margin: 0 0 0.5rem;
+      font-size: 0.875rem;
+      line-height: 1.4;
+    }
+    .sls-fsb__track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+    .sls-fsb__fill {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: #1a7f37;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .sls-fsb__fill { transition: width 0.4s ease; }
+    }
+    @media (forced-colors: active) {
+      .sls-fsb__track { border: 1px solid CanvasText; }
+      .sls-fsb__fill { background: Highlight; }
+    }
+  </style>
+{%- endif -%}
