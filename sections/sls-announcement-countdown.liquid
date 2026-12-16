@@ -1,0 +1,240 @@
+{% comment %}
+  Section: Announcement bar with optional countdown
+
+  A slim bar for offers such as "Free delivery on orders over Rs 3,000" or
+  "Eid sale ends in 02d 05h 13m". The countdown is optional and runs on a few
+  lines of vanilla JS. Without JS the message still shows.
+
+  Settings:
+  - text               Announcement text.
+  - link               Optional link for the whole message.
+  - countdown_end      Optional end time in ISO 8601 with a UTC offset,
+                       e.g. 2026-12-31T23:59:00+05:00 (Pakistan time).
+                       Leave empty for a plain announcement bar.
+  - countdown_prefix   Text before the timer, e.g. "Ends in".
+  - expired_behavior   When the timer reaches zero: hide the whole bar, or
+                       replace the timer with "expired_text".
+  - expired_text       Text shown after expiry (when not hiding).
+  - color_bg / color_fg
+
+  Accessibility and motion:
+  - The timer uses role="timer", which is not announced on every tick.
+  - With prefers-reduced-motion: reduce, the timer updates once a minute and
+    drops the seconds so the bar does not flicker.
+
+  Where to render:
+  Add it from the theme editor to the header section group (above the
+  header), or render it statically in layout/theme.liquid right after <body>.
+
+  Usage:
+    {% section 'sls-announcement-countdown' %}
+{% endcomment %}
+
+{%- assign sls_ann_end = section.settings.countdown_end | strip -%}
+
+{%- if section.settings.text != blank -%}
+  <div
+    class="sls-ann"
+    style="--sls-ann-bg: {{ section.settings.color_bg }}; --sls-ann-fg: {{ section.settings.color_fg }};"
+    data-sls-announcement
+    data-expired-behavior="{{ section.settings.expired_behavior }}"
+    data-expired-text="{{ section.settings.expired_text | escape }}"
+  >
+    <p class="sls-ann__inner">
+      {%- if section.settings.link != blank -%}
+        <a class="sls-ann__link" href="{{ section.settings.link }}">{{ section.settings.text | escape }}</a>
+      {%- else -%}
+        <span>{{ section.settings.text | escape }}</span>
+      {%- endif -%}
+
+      {%- if sls_ann_end != blank -%}
+        <span class="sls-ann__countdown" data-sls-countdown data-end="{{ sls_ann_end | escape }}" hidden>
+          {%- if section.settings.countdown_prefix != blank -%}
+            <span class="sls-ann__prefix">{{ section.settings.countdown_prefix | escape }}</span>
+          {%- endif %}
+          <span class="sls-ann__time" role="timer" data-sls-countdown-time></span>
+        </span>
+      {%- endif -%}
+    </p>
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .sls-ann {
+    background: var(--sls-ann-bg, #111);
+    color: var(--sls-ann-fg, #fff);
+  }
+  .sls-ann[hidden] { display: none; }
+  .sls-ann__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem 0.75rem;
+    margin: 0 auto;
+    padding: 0.6rem 1rem;
+    max-width: 1200px;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .sls-ann__link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .sls-ann__link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+  .sls-ann__countdown {
+    display: inline-flex;
+    gap: 0.35rem;
+    font-weight: 600;
+  }
+  .sls-ann__countdown[hidden] { display: none; }
+  .sls-ann__time { font-variant-numeric: tabular-nums; }
+{% endstylesheet %}
+
+{% javascript %}
+  (function () {
+    function pad(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function initBar(bar) {
+      if (bar.dataset.slsReady === 'true') return;
+      bar.dataset.slsReady = 'true';
+
+      var wrap = bar.querySelector('[data-sls-countdown]');
+      if (!wrap) return;
+      var out = wrap.querySelector('[data-sls-countdown-time]');
+      var end = Date.parse(wrap.getAttribute('data-end'));
+      if (isNaN(end) || !out) return;
+
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var timerId = null;
+
+      function tick() {
+        var diff = end - Date.now();
+        if (diff <= 0) {
+          if (timerId) clearInterval(timerId);
+          if (bar.dataset.expiredBehavior === 'hide') {
+            bar.hidden = true;
+          } else {
+            var text = bar.dataset.expiredText || '';
+            if (text) {
+              out.textContent = text;
+              wrap.hidden = false;
+              var prefix = wrap.querySelector('.sls-ann__prefix');
+              if (prefix) prefix.hidden = true;
+            } else {
+              wrap.hidden = true;
+            }
+          }
+          return;
+        }
+        var total = Math.floor(diff / 1000);
+        var d = Math.floor(total / 86400);
+        var h = Math.floor((total % 86400) / 3600);
+        var m = Math.floor((total % 3600) / 60);
+        var s = total % 60;
+        var parts = [];
+        if (d > 0) parts.push(pad(d) + 'd');
+        parts.push(pad(h) + 'h', pad(m) + 'm');
+        if (!reduce) parts.push(pad(s) + 's');
+        out.textContent = parts.join(' ');
+        wrap.hidden = false;
+      }
+
+      tick();
+      if (end - Date.now() > 0) {
+        timerId = setInterval(tick, reduce ? 60000 : 1000);
+      }
+    }
+
+    function initAll() {
+      document.querySelectorAll('[data-sls-announcement]').forEach(initBar);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initAll);
+    } else {
+      initAll();
+    }
+    document.addEventListener('shopify:section:load', initAll);
+  })();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Announcement countdown",
+  "tag": "div",
+  "settings": [
+    {
+      "type": "text",
+      "id": "text",
+      "label": "Text",
+      "default": "Free delivery on orders over Rs 3,000"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "Link"
+    },
+    {
+      "type": "header",
+      "content": "Countdown"
+    },
+    {
+      "type": "text",
+      "id": "countdown_end",
+      "label": "End date and time",
+      "info": "ISO 8601 with UTC offset, e.g. 2026-12-31T23:59:00+05:00. Leave empty to hide the timer."
+    },
+    {
+      "type": "text",
+      "id": "countdown_prefix",
+      "label": "Text before timer",
+      "default": "Ends in"
+    },
+    {
+      "type": "select",
+      "id": "expired_behavior",
+      "label": "When the countdown ends",
+      "options": [
+        { "value": "hide", "label": "Hide the bar" },
+        { "value": "text", "label": "Show expired text" }
+      ],
+      "default": "hide"
+    },
+    {
+      "type": "text",
+      "id": "expired_text",
+      "label": "Expired text",
+      "default": "Offer ended"
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "color_bg",
+      "label": "Background",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "color_fg",
+      "label": "Text",
+      "default": "#FFFFFF"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Announcement countdown"
+    }
+  ]
+}
+{% endschema %}
