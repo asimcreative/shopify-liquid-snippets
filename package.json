@@ -1,0 +1,28 @@
+{
+  "name": "shopify-liquid-snippets",
+  "version": "1.0.0",
+  "description": "Copy-paste Online Store 2.0 snippets and sections for cash-on-delivery stores: WhatsApp chat and order buttons, free shipping bar, COD note, delivery estimate, stock urgency, size chart and more.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/check.mjs"
+  },
+  "keywords": [
+    "shopify",
+    "liquid",
+    "online-store-2.0",
+    "dawn",
+    "snippets",
+    "cash-on-delivery",
+    "whatsapp"
+  ],
+  "author": "Muhammad Asim Saleem (https://www.asimsaleem.dev)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/asimcreative/shopify-liquid-snippets.git"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
