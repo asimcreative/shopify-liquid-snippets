@@ -86,6 +86,7 @@ npm test
 - the file starts with a `{% comment %}` usage header that includes a `Usage:` example;
 - Liquid block tags are balanced, including tags inside `{% liquid %}`;
 - `{% include %}` is not used;
+- phone numbers are never printed raw: every `{{ }}` that outputs a phone variable uses `| escape` (HTML attributes) or `| url_encode` (URLs);
 - each section has exactly one `{% schema %}` whose body is valid JSON and follows basic rules (name of 25 characters or fewer, unique setting ids, valid `range` defaults and step counts, `select` defaults that exist in `options`, preset blocks that exist). Snippets must not have a schema.
 
 Inside a full theme you can also run Shopify's own linter with `shopify theme check`.
