@@ -1,0 +1,119 @@
+{% comment %}
+  Snippet: Sale percentage badge
+
+  Turns compare_at_price into a "Save 25%" (or "Save Rs.500.00") badge.
+
+  Accepts:
+  - product     {Object}  The product. Required.
+  - variant     {Object}  Optional. Use one specific variant (product page).
+                          Without it, the snippet checks every variant and
+                          shows the best discount as "Save up to 30%" when
+                          variants are discounted differently (product cards).
+  - mode        {String}  Optional. 'percent' (default) or 'amount'.
+  - prefix      {String}  Optional. Default: "Save"
+  - up_to       {String}  Optional. Default: "up to"
+  - min_percent {Number}  Optional. Hide badges below this percentage.
+                          Default: 1
+
+  Maths:
+  percent = (compare_at_price - price) x 100 / compare_at_price, using
+  integer division, so it rounds down: never claims more than the real saving.
+  Prices are in minor units; amounts are printed with | money.
+
+  Notes:
+  - Product cards render this snippet many times. The <style> block is tiny,
+    but you can move it to your theme's base.css and delete it here.
+  - On the product page, the badge reflects the variant selected on page
+    load. Place it inside the price area your theme re-renders on variant
+    change (Dawn: snippets/price.liquid) to keep it in sync.
+
+  Where to render:
+  Dawn: snippets/card-product.liquid (next to the existing badges) and
+  snippets/price.liquid or sections/main-product.liquid.
+
+  Usage:
+    {% render 'sls-sale-badge', product: card_product %}
+    {% render 'sls-sale-badge', product: product, variant: product.selected_or_first_available_variant %}
+    {% render 'sls-sale-badge', product: product, mode: 'amount', prefix: 'You save' %}
+{% endcomment %}
+
+{%- liquid
+  assign sls_sb_mode = mode | default: 'percent'
+  assign sls_sb_prefix = prefix | default: 'Save'
+  assign sls_sb_up_to = up_to | default: 'up to'
+  assign sls_sb_min = min_percent | default: 1 | plus: 0
+
+  assign sls_sb_best_percent = 0
+  assign sls_sb_best_amount = 0
+  assign sls_sb_lowest_percent = 101
+  assign sls_sb_count = 0
+
+  if variant != blank
+    assign sls_sb_source = 'variant'
+  else
+    assign sls_sb_source = 'product'
+  endif
+
+  if sls_sb_source == 'variant'
+    if variant.compare_at_price > variant.price
+      assign sls_sb_best_amount = variant.compare_at_price | minus: variant.price
+      assign sls_sb_best_percent = sls_sb_best_amount | times: 100 | divided_by: variant.compare_at_price
+      assign sls_sb_lowest_percent = sls_sb_best_percent
+      assign sls_sb_count = 1
+    endif
+  elsif product != blank
+    for v in product.variants
+      if v.compare_at_price > v.price
+        assign sls_sb_amount = v.compare_at_price | minus: v.price
+        assign sls_sb_percent = sls_sb_amount | times: 100 | divided_by: v.compare_at_price
+        assign sls_sb_count = sls_sb_count | plus: 1
+        if sls_sb_percent > sls_sb_best_percent
+          assign sls_sb_best_percent = sls_sb_percent
+        endif
+        if sls_sb_amount > sls_sb_best_amount
+          assign sls_sb_best_amount = sls_sb_amount
+        endif
+        if sls_sb_percent < sls_sb_lowest_percent
+          assign sls_sb_lowest_percent = sls_sb_percent
+        endif
+      endif
+    endfor
+  endif
+
+  assign sls_sb_varies = false
+  if sls_sb_source == 'product'
+    if sls_sb_count < product.variants.size or sls_sb_lowest_percent != sls_sb_best_percent
+      assign sls_sb_varies = true
+    endif
+  endif
+-%}
+
+{%- if sls_sb_count > 0 and sls_sb_best_percent >= sls_sb_min -%}
+  <span class="sls-sale-badge">
+    {{- sls_sb_prefix | escape }}
+    {% if sls_sb_varies %}{{ sls_sb_up_to | escape }} {% endif -%}
+    {%- if sls_sb_mode == 'amount' -%}
+      {{- sls_sb_best_amount | money -}}
+    {%- else -%}
+      {{- sls_sb_best_percent }}%
+    {%- endif -%}
+  </span>
+
+  <style>
+    .sls-sale-badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: #b42318;
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    @media (forced-colors: active) {
+      .sls-sale-badge { border: 1px solid CanvasText; }
+    }
+  </style>
+{%- endif -%}
