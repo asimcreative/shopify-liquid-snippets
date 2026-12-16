@@ -1,0 +1,188 @@
+{% comment %}
+  Snippet: Size chart modal
+
+  A "Size chart" button that opens a native <dialog> with the chart. Content
+  comes from a product metafield, falling back to a store page, so you can
+  have one shared chart and override it per product.
+
+  Content sources, in order:
+  1. Product metafield custom.size_chart, any of these types:
+     - Rich text            (rendered with | metafield_tag)
+     - Page (page reference) (renders that page's content)
+     - Multi-line text      (plain text, line breaks kept)
+     Create it in Settings > Custom data > Products, namespace and key
+     "custom.size_chart".
+  2. The page whose handle is passed as page_handle (e.g. a page "Size chart"
+     with a table in it).
+  If neither has content, nothing is rendered.
+
+  Accepts:
+  - product       {Object}  The product. Required.
+  - page_handle   {String}  Optional fallback page handle, e.g. 'size-chart'.
+  - button_label  {String}  Optional. Default: "Size chart"
+  - heading       {String}  Optional dialog heading. Default: button_label
+
+  Accessibility:
+  - Uses <dialog> with showModal(): focus moves into the dialog, Escape
+    closes it and focus returns to the button.
+  - The close button is a <form method="dialog">, so it works without JS;
+    JS is only needed to open the dialog and to close on backdrop click.
+  - Wide tables scroll horizontally inside the dialog.
+
+  Where to render:
+  Dawn: sections/main-product.liquid, near the variant picker, or in a
+  "Custom Liquid" block on the product template.
+
+  Usage:
+    {% render 'sls-size-chart', product: product %}
+    {% render 'sls-size-chart', product: product, page_handle: 'size-chart', button_label: 'Size guide' %}
+{% endcomment %}
+
+{%- liquid
+  assign sls_sc_label = button_label | default: 'Size chart'
+  assign sls_sc_heading = heading | default: sls_sc_label
+  assign sls_sc_id = 'SlsSizeChart-' | append: product.id
+  assign sls_sc_mf = product.metafields.custom.size_chart
+
+  capture sls_sc_content
+    if sls_sc_mf != blank
+      case sls_sc_mf.type
+        when 'rich_text_field'
+          echo sls_sc_mf | metafield_tag
+        when 'page_reference'
+          echo sls_sc_mf.value.content
+        when 'multi_line_text_field', 'single_line_text_field'
+          echo sls_sc_mf.value | escape | newline_to_br
+      endcase
+    endif
+  endcapture
+
+  if sls_sc_content == blank and page_handle != blank
+    assign sls_sc_content = pages[page_handle].content
+  endif
+-%}
+
+{%- if product != blank and sls_sc_content != blank -%}
+  <div class="sls-size-chart">
+    <button
+      type="button"
+      class="sls-size-chart__open"
+      aria-haspopup="dialog"
+      aria-controls="{{ sls_sc_id }}"
+      data-sls-size-chart-open="{{ sls_sc_id }}"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 8.5h19v7h-19z"/><path d="M6.5 8.5v3M10.5 8.5v4M14.5 8.5v3M18.5 8.5v4"/>
+      </svg>
+      <span>{{ sls_sc_label | escape }}</span>
+    </button>
+
+    <dialog class="sls-size-chart__dialog" id="{{ sls_sc_id }}" aria-labelledby="{{ sls_sc_id }}-title">
+      <div class="sls-size-chart__inner">
+        <div class="sls-size-chart__header">
+          <h2 class="sls-size-chart__title" id="{{ sls_sc_id }}-title">{{ sls_sc_heading | escape }}</h2>
+          <form method="dialog">
+            <button type="submit" class="sls-size-chart__close" aria-label="Close">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </form>
+        </div>
+        <div class="sls-size-chart__content rte">
+          {{ sls_sc_content }}
+        </div>
+      </div>
+    </dialog>
+  </div>
+
+  <style>
+    .sls-size-chart { margin: 0.75rem 0; }
+    .sls-size-chart__open {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+      cursor: pointer;
+    }
+    .sls-size-chart__open svg { width: 22px; height: 22px; }
+    .sls-size-chart__open:focus-visible,
+    .sls-size-chart__close:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 3px;
+    }
+    .sls-size-chart__dialog {
+      width: min(720px, calc(100vw - 2rem));
+      max-height: calc(100vh - 2rem);
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      color: inherit;
+      background: #fff;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+    .sls-size-chart__dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+    .sls-size-chart__inner { padding: 1.25rem 1.5rem 1.5rem; }
+    .sls-size-chart__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .sls-size-chart__title { margin: 0; font-size: 1.25rem; }
+    .sls-size-chart__header form { margin: 0; }
+    .sls-size-chart__close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+    }
+    .sls-size-chart__close svg { width: 22px; height: 22px; }
+    .sls-size-chart__content { overflow-x: auto; }
+    .sls-size-chart__content table { width: 100%; border-collapse: collapse; }
+    .sls-size-chart__content th,
+    .sls-size-chart__content td { padding: 0.5rem 0.75rem; border: 1px solid rgba(0, 0, 0, 0.12); text-align: left; white-space: nowrap; }
+    .sls-size-chart__content img { max-width: 100%; height: auto; }
+    @media (prefers-reduced-motion: no-preference) {
+      .sls-size-chart__dialog[open] { animation: sls-size-chart-in 0.2s ease-out; }
+    }
+    @keyframes sls-size-chart-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: none; }
+    }
+  </style>
+
+  <script>
+    (function () {
+      if (window.slsSizeChartReady) return;
+      window.slsSizeChartReady = true;
+
+      document.addEventListener('click', function (event) {
+        var opener = event.target.closest('[data-sls-size-chart-open]');
+        if (opener) {
+          var dialog = document.getElementById(opener.getAttribute('data-sls-size-chart-open'));
+          if (dialog && typeof dialog.showModal === 'function' && !dialog.open) {
+            dialog.showModal();
+          }
+          return;
+        }
+        // Clicking the backdrop targets the <dialog> itself, not its inner wrapper.
+        if (event.target.matches && event.target.matches('dialog.sls-size-chart__dialog[open]')) {
+          event.target.close();
+        }
+      });
+    })();
+  </script>
+{%- endif -%}
