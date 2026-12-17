@@ -1,5 +1,7 @@
 # Shopify Liquid Snippets for COD Stores
 
+[![CI](https://github.com/asimcreative/shopify-liquid-snippets/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/shopify-liquid-snippets/actions/workflows/ci.yml)
+
 Copy-paste **Online Store 2.0** sections and snippets that cash-on-delivery stores (Pakistan and similar markets) keep asking for: WhatsApp chat and order buttons, a free-shipping progress bar, COD and delivery notes, honest stock urgency, sale badges and a size chart modal.
 
 - **No apps, no external JS libraries.** Plain Liquid, scoped CSS and a few lines of vanilla JS where needed.
