@@ -1,8 +1,14 @@
-# Shopify Liquid Snippets for COD Stores
+# Shopify Liquid Snippets: WhatsApp order button, free shipping bar and COD snippets for Online Store 2.0
 
-[![CI](https://github.com/asimcreative/shopify-liquid-snippets/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/shopify-liquid-snippets/actions/workflows/ci.yml)
+Shopify Liquid Snippets is a free, open-source collection of copy-paste Online Store 2.0 sections and snippets for Shopify cash-on-delivery stores (Pakistan and similar markets): WhatsApp chat and order buttons, a free-shipping progress bar, COD and delivery notes, honest stock urgency, sale badges and a size chart modal. Built by [Muhammad Asim Saleem](https://www.asimsaleem.dev).
 
-Copy-paste **Online Store 2.0** sections and snippets that cash-on-delivery stores (Pakistan and similar markets) keep asking for: WhatsApp chat and order buttons, a free-shipping progress bar, COD and delivery notes, honest stock urgency, sale badges and a size chart modal.
+```bash
+git clone https://github.com/asimcreative/shopify-liquid-snippets.git
+```
+
+[![CI](https://github.com/asimcreative/shopify-liquid-snippets/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/shopify-liquid-snippets/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+## Features
 
 - **No apps, no external JS libraries.** Plain Liquid, scoped CSS and a few lines of vanilla JS where needed.
 - **Accessible markup.** Real buttons and links, `role="status"` / `role="progressbar"` where it helps, a native `<dialog>` for the modal, visible focus styles.
@@ -96,6 +102,32 @@ Inside a full theme you can also run Shopify's own linter with `shopify theme ch
 ## Contributing
 
 Issues and pull requests are welcome. Please keep new snippets in the same style: one file per feature, an `sls-` class prefix, a usage header, no external libraries, accessible markup, and motion only under `prefers-reduced-motion: no-preference`. Run `npm test` before opening a pull request.
+
+## FAQ
+
+### Are these Shopify snippets free?
+
+Yes. They are open source under the MIT licence, so you can use them in your own and client stores.
+
+### Do I need a Shopify app to use them?
+
+No. Every feature is plain Liquid with scoped CSS and, where needed, a few lines of vanilla JavaScript. Nothing loads from an external library or service.
+
+### How do I add an "Order on WhatsApp" button to a Shopify product page?
+
+Add `snippets/sls-whatsapp-order.liquid` to your theme and render it in the product section with `{% render 'sls-whatsapp-order', product: product, phone: '923001234567' %}` (the phone number in international format, digits only). The message is prefilled with the product title, selected variant, quantity, price and product URL.
+
+### How do I show a free shipping progress bar in the cart?
+
+Render `{% render 'sls-free-shipping-bar', threshold: 3000 %}` in the cart drawer or cart page. It compares `cart.total_price` with the threshold and shows how much more is needed for free delivery.
+
+### Which Shopify themes do they work with?
+
+They are written for Online Store 2.0 themes and designed around Dawn and Dawn-based themes such as Sense, Craft, Refresh and Studio. Other OS 2.0 themes work too; only the placement and the product form lookup may differ.
+
+### Does the stock urgency message show real stock?
+
+Yes. `sls-stock-urgency` reads `variant.inventory_quantity` and only shows when Shopify tracks inventory for the variant and stock is at or below your threshold. It updates when the customer changes variant.
 
 ## License
 
