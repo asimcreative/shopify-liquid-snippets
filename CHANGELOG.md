@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `sls-announcement-countdown`: an end time typed with a space instead of the `T` (`2026-12-31 23:59:00+05:00`) is now normalised before parsing. ECMAScript only defines the `T` form, so the space form parsed in some browsers and returned `NaN` in others, which left the timer hidden there.
+
 ## [1.0.1] - 2026-12-16
 
 ### Fixed

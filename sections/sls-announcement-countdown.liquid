@@ -10,6 +10,7 @@
   - link               Optional link for the whole message.
   - countdown_end      Optional end time in ISO 8601 with a UTC offset,
                        e.g. 2026-12-31T23:59:00+05:00 (Pakistan time).
+                       A space instead of the "T" is accepted too.
                        Leave empty for a plain announcement bar.
   - countdown_prefix   Text before the timer, e.g. "Ends in".
   - expired_behavior   When the timer reaches zero: hide the whole bar, or
@@ -109,7 +110,10 @@
       var wrap = bar.querySelector('[data-sls-countdown]');
       if (!wrap) return;
       var out = wrap.querySelector('[data-sls-countdown-time]');
-      var end = Date.parse(wrap.getAttribute('data-end'));
+      // ECMAScript only defines "2026-12-31T23:59:00+05:00"; a space instead of
+      // the "T" parses in some browsers and is NaN in others, so normalise it.
+      var raw = (wrap.getAttribute('data-end') || '').replace(/^(\d{4}-\d{2}-\d{2})\s+(?=\d)/, '$1T');
+      var end = Date.parse(raw);
       if (isNaN(end) || !out) return;
 
       var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
