@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node scripts/check.mjs"
+    "test": "node scripts/check.mjs && node --test"
   },
   "keywords": [
     "shopify",
@@ -24,5 +24,8 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "liquidjs": "^10.31.1"
   }
 }

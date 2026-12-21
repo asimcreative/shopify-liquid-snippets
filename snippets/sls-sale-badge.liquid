@@ -46,6 +46,7 @@
   assign sls_sb_best_percent = 0
   assign sls_sb_best_amount = 0
   assign sls_sb_lowest_percent = 101
+  assign sls_sb_lowest_amount = nil
   assign sls_sb_count = 0
 
   if variant != blank
@@ -76,13 +77,20 @@
         if sls_sb_percent < sls_sb_lowest_percent
           assign sls_sb_lowest_percent = sls_sb_percent
         endif
+        if sls_sb_lowest_amount == nil or sls_sb_amount < sls_sb_lowest_amount
+          assign sls_sb_lowest_amount = sls_sb_amount
+        endif
       endif
     endfor
   endif
 
   assign sls_sb_varies = false
   if sls_sb_source == 'product'
-    if sls_sb_count < product.variants.size or sls_sb_lowest_percent != sls_sb_best_percent
+    if sls_sb_count < product.variants.size
+      assign sls_sb_varies = true
+    elsif sls_sb_mode == 'amount' and sls_sb_lowest_amount != sls_sb_best_amount
+      assign sls_sb_varies = true
+    elsif sls_sb_mode != 'amount' and sls_sb_lowest_percent != sls_sb_best_percent
       assign sls_sb_varies = true
     endif
   endif

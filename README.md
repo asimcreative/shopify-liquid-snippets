@@ -34,7 +34,7 @@ git clone https://github.com/asimcreative/shopify-liquid-snippets.git
 | `sls-cod-note.liquid` | "Cash on delivery available" note on the product page. Optional subtext, excluded product tag and maximum price. |
 | `sls-delivery-estimate.liquid` | "Estimated delivery: Fri, 18 Dec - Tue, 22 Dec", computed from `'now' \| date: '%s'` plus days, optionally skipping Sundays. |
 | `sls-stock-urgency.liquid` | "Only 3 left in stock" from `variant.inventory_quantity`, shown only when `inventory_management` is `shopify` and stock is low. Follows variant changes. |
-| `sls-sale-badge.liquid` | "Save 25%" or "Save Rs.500.00" from `compare_at_price`. On product cards it shows "Save up to X%" when variants differ. Rounds down. |
+| `sls-sale-badge.liquid` | "Save 25%" or "Save Rs.500.00" from `compare_at_price`. On product cards it shows "Save up to X%" (or "Save up to Rs.500.00") when variants differ. Rounds down. |
 | `sls-size-chart.liquid` | "Size chart" button that opens a native `<dialog>`. Content comes from the `custom.size_chart` product metafield (rich text, page reference or multi-line text) or a fallback page. |
 | `sls-whatsapp-order.liquid` | "Order on WhatsApp" button that prefills product title, selected variant, quantity, price and product URL. |
 
@@ -86,6 +86,7 @@ If you use Shopify CLI, copy the files into your theme's `sections/` and `snippe
 ## Checks
 
 ```bash
+npm install
 npm test
 ```
 
@@ -96,6 +97,8 @@ npm test
 - `{% include %}` is not used;
 - phone numbers are never printed raw: every `{{ }}` that outputs a phone variable uses `| escape` (HTML attributes) or `| url_encode` (URLs);
 - each section has exactly one `{% schema %}` whose body is valid JSON and follows basic rules (name of 25 characters or fewer, unique setting ids, valid `range` defaults and step counts, `select` defaults that exist in `options`, preset blocks that exist). Snippets must not have a schema.
+
+`npm test` then renders the sale badge with [LiquidJS](https://liquidjs.com/) (a development dependency, so run `npm install` first) and compares the text with what the customer should read.
 
 Inside a full theme you can also run Shopify's own linter with `shopify theme check`.
 
