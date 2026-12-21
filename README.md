@@ -98,7 +98,7 @@ npm test
 - phone numbers are never printed raw: every `{{ }}` that outputs a phone variable uses `| escape` (HTML attributes) or `| url_encode` (URLs);
 - each section has exactly one `{% schema %}` whose body is valid JSON and follows basic rules (name of 25 characters or fewer, unique setting ids, valid `range` defaults and step counts, `select` defaults that exist in `options`, preset blocks that exist). Snippets must not have a schema.
 
-`npm test` then renders the sale badge with [LiquidJS](https://liquidjs.com/) (a development dependency, so run `npm install` first) and compares the text with what the customer should read.
+`npm test` then renders the sale badge and the WhatsApp buttons with [LiquidJS](https://liquidjs.com/) (a development dependency, so run `npm install` first) and compares the text and links with what the customer should get.
 
 Inside a full theme you can also run Shopify's own linter with `shopify theme check`.
 

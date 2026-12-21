@@ -4,6 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Liquid } from 'liquidjs';
 
@@ -42,4 +43,30 @@ test('sale badge: a single variant is exact and no discount renders nothing', as
   const [variant] = product([66600, 100000]).variants;
   assert.equal(await render('sls-sale-badge', { product: product([1, 2]), variant }), 'Save 33%');
   assert.equal(await render('sls-sale-badge', { product: product([100000, null], [100000, 100000]) }), '');
+});
+
+const phones = ['923001234567', '+92 300 1234567', '0092 300 1234567', '(0092) 300-1234567'];
+const waNumber = (html) => html.match(/https:\/\/wa\.me\/([^"?]*)/)?.[1];
+
+test('order button: every way to write an international number gives the same link', async () => {
+  for (const phone of phones) {
+    const html = await engine.renderFile('sls-whatsapp-order', { product: product([100000, null]), phone });
+    assert.equal(waNumber(html), '923001234567', phone);
+  }
+});
+
+// Sections contain tags LiquidJS does not know; only the markup is needed here.
+const chatSource = (await readFile(new URL('../sections/sls-whatsapp-chat.liquid', import.meta.url), 'utf8'))
+  .replace(/{% (schema|stylesheet) %}[\s\S]*?{% end\1 %}/g, '');
+const chat = (phone, design_mode = false) => engine.parseAndRender(chatSource, { section: { settings: { phone, label: 'Chat' } }, request: { design_mode } });
+
+test('chat button: every way to write an international number gives the same link', async () => {
+  for (const phone of phones) assert.equal(waNumber(await chat(phone)), '923001234567', phone);
+});
+
+test('chat button: the theme editor warns about a local number, the storefront does not', async () => {
+  assert.match(await chat('0300 1234567', true), /use the international format/);
+  assert.doesNotMatch(await chat('0300 1234567'), /use the international format/);
+  assert.doesNotMatch(await chat('0092 300 1234567', true), /use the international format/);
+  assert.match(await chat('', true), /add a phone number/);
 });

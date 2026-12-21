@@ -7,7 +7,9 @@
   Settings:
   - phone         WhatsApp number in international format, digits only
                   (e.g. 923001234567 for +92 300 1234567). "+", spaces,
-                  dashes and brackets are stripped automatically.
+                  dashes, brackets and a leading "00" are stripped
+                  automatically. A local number (0300 1234567) cannot work
+                  in a wa.me link; the theme editor shows a notice for it.
   - message       Optional prefilled message. The customer can edit it
                   before sending.
   - label         Accessible name of the button (also the visible text when
@@ -32,6 +34,11 @@
 
 {%- liquid
   assign sls_wa_phone = section.settings.phone | remove: '+' | remove: ' ' | remove: '-' | remove: '(' | remove: ')' | strip
+  assign sls_wa_start = sls_wa_phone | slice: 0, 2
+  if sls_wa_start == '00'
+    assign sls_wa_phone = sls_wa_phone | slice: 2, 20
+  endif
+  assign sls_wa_start = sls_wa_phone | slice: 0, 1
   assign sls_wa_message = section.settings.message | strip
   assign sls_wa_hidden = false
   if section.settings.hide_on_cart and template.name == 'cart'
@@ -64,6 +71,10 @@
   </div>
 {%- elsif request.design_mode and sls_wa_phone == blank -%}
   <p class="sls-wa-chat__notice">WhatsApp chat button: add a phone number in the section settings to show the button.</p>
+{%- endif -%}
+
+{%- if request.design_mode and sls_wa_start == '0' -%}
+  <p class="sls-wa-chat__notice">WhatsApp chat button: use the international format without the leading 0, e.g. 923001234567 instead of 0300 1234567. The current link does not open a chat.</p>
 {%- endif -%}
 
 {% stylesheet %}
