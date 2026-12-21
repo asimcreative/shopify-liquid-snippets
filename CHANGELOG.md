@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- `sls-sale-badge` with `mode: 'amount'` decided whether to print "up to" by comparing percentages. Two variants at 10% off, one saving Rs 100 and the other Rs 200, were both labelled "Save Rs.200.00"; the badge now says "Save up to Rs.200.00". Variants that save the same amount no longer get a needless "up to".
 - `sls-announcement-countdown`: an end time typed with a space instead of the `T` (`2026-12-31 23:59:00+05:00`) is now normalised before parsing. ECMAScript only defines the `T` form, so the space form parsed in some browsers and returned `NaN` in others, which left the timer hidden there.
 
 ## [1.0.1] - 2026-12-16
