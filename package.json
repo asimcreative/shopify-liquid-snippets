@@ -1,6 +1,6 @@
 {
   "name": "shopify-liquid-snippets",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Copy-paste Online Store 2.0 snippets and sections for cash-on-delivery stores: WhatsApp chat and order buttons, free shipping bar, COD note, delivery estimate, stock urgency, size chart and more.",
   "private": true,
   "type": "module",
