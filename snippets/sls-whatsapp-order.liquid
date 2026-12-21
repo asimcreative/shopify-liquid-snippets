@@ -8,7 +8,8 @@
   Accepts:
   - product       {Object}  The product. Required.
   - phone         {String}  WhatsApp number in international format, digits
-                            only, e.g. '923001234567'. Required.
+                            only, e.g. '923001234567'. Required. "+", spaces,
+                            dashes, brackets and a leading "00" are stripped.
   - button_label  {String}  Optional. Default: "Order on WhatsApp"
   - intro         {String}  Optional first line of the message.
                             Default: "Hi! I'd like to order:"
@@ -47,6 +48,10 @@
 
 {%- liquid
   assign sls_wo_phone = phone | remove: '+' | remove: ' ' | remove: '-' | remove: '(' | remove: ')' | strip
+  assign sls_wo_start = sls_wo_phone | slice: 0, 2
+  if sls_wo_start == '00'
+    assign sls_wo_phone = sls_wo_phone | slice: 2, 20
+  endif
   assign sls_wo_label = button_label | default: 'Order on WhatsApp'
   assign sls_wo_intro = intro | default: "Hi! I'd like to order:"
   assign sls_wo_variant = product.selected_or_first_available_variant
